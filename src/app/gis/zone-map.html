@@ -1,0 +1,16 @@
+@if (map(); as leafletMap) {
+  <app-map-basemap [map]="leafletMap" />
+}
+@if (editable()) {
+  <div class="map-actions">
+    <button type="button" (click)="draw()" [disabled]="mode() !== null">ترسیم مرز</button>
+    <button type="button" (click)="edit()" [disabled]="!boundary() || mode() !== null">ویرایش نقاط مرز</button>
+    @if (mode()) {
+      <button type="button" (click)="finish()">پایان ابزار</button>
+    }
+  </div>
+  @if (mode() === 'draw') {
+    <p role="status">نقاط مرز را روی نقشه انتخاب کنید و برای بستن محدوده روی اولین نقطه بزنید.</p>
+  }
+}
+<div #canvas class="zone-map" dir="ltr" aria-label="نقشهٔ مرز منطقه"></div>

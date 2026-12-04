@@ -1,0 +1,116 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  background: #f3f6f8;
+}
+
+.shell {
+  width: min(1200px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 30px 0;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.eyebrow {
+  margin: 0 0 5px;
+  color: #55736d;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+h1, h2, p {
+  margin-top: 0;
+}
+
+h1 {
+  margin-bottom: 0;
+  color: #172b2a;
+  font-size: clamp(24px, 4vw, 34px);
+}
+
+.login-card {
+  width: min(420px, 100%);
+  margin: 10vh auto 0;
+  padding: 30px;
+  border: 1px solid #e1e8e6;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 16px 44px #183b3212;
+}
+
+.login-card p {
+  color: #60716f;
+  line-height: 1.8;
+}
+
+form {
+  display: grid;
+  gap: 10px;
+}
+
+label {
+  margin-top: 8px;
+  color: #253b38;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid #ccd9d5;
+  border-radius: 9px;
+  background: #fbfdfc;
+  font: inherit;
+}
+
+input:focus {
+  border-color: #287c68;
+  outline: 3px solid #287c6820;
+}
+
+.submit-button, .logout-button {
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.submit-button {
+  margin-top: 12px;
+  padding: 12px;
+  background: #176b58;
+  color: white;
+}
+
+.submit-button:disabled {
+  cursor: wait;
+  opacity: .6;
+}
+
+.logout-button {
+  padding: 9px 15px;
+  background: #e5eeeb;
+  color: #24423c;
+}
+
+.error-message {
+  margin: 4px 0;
+  color: #b42318 !important;
+}

@@ -1,0 +1,14 @@
+@if (providers().length) {
+  <div class="basemap-options">
+    <label>نقشهٔ زمینه
+      <select #provider [value]="selected()" (change)="select(provider.value)">
+        @for (option of providers(); track option.id) {
+          <option [value]="option.id" [selected]="option.id === selected()">{{ option.name }}</option>
+        }
+      </select>
+    </label>
+    @if (unavailable()) {
+      <span role="status">برخی کاشی‌های نقشه در دسترس نیستند.</span>
+    }
+  </div>
+}

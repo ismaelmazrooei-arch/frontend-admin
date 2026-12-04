@@ -1,0 +1,4 @@
+.zone-map { min-height: 380px; height: min(57vh, 590px); border-radius: 10px; background: #e8efeb; }
+.map-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .5rem; }
+button { font: inherit; padding: .3rem .6rem; }
+[role='status'] { margin-block: .4rem; }

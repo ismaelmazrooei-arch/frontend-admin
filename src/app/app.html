@@ -1,4 +1,102 @@
-<div style="padding: 20px;">
-  <h1>پنل مدیریت رهگیری ویزیتور</h1>
-  <app-map></app-map>
-</div>
+<main class="shell" dir="rtl">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Visitor Tracking</p>
+      <h1>پنل رهگیری ویزیتورها</h1>
+    </div>
+    @if (auth.isManager) {
+      <div class="header-actions">
+        <button class="logout-button" type="button" (click)="openPanel('security')" [attr.aria-current]="activePanel() === 'security' ? 'page' : null">
+          حساب و دسترسی
+        </button>
+        @if (auth.can('Tracking.View')) {
+          <button class="logout-button" type="button" (click)="openPanel('tracking')" [attr.aria-current]="activePanel() === 'tracking' ? 'page' : null">نقشه</button>
+        }
+        @if (auth.can('Zones.View')) {
+          <button class="logout-button" type="button" (click)="openPanel('zones')" [attr.aria-current]="activePanel() === 'zones' ? 'page' : null">مدیریت مناطق</button>
+        }
+        @if (auth.can('Customers.View')) {
+          <button class="logout-button" type="button" (click)="openPanel('customers')" [attr.aria-current]="activePanel() === 'customers' ? 'page' : null">مدیریت مشتریان</button>
+        }
+        @if (auth.can('Visitors.View') || auth.can('Teams.View')) {
+          <button class="logout-button" type="button" (click)="openPanel('roster')" [attr.aria-current]="activePanel() === 'roster' ? 'page' : null">ویزیتورها و تیم‌ها</button>
+        }
+        @if (auth.can('Shifts.View')) {
+          <button class="logout-button" type="button" (click)="openPanel('shifts')" [attr.aria-current]="activePanel() === 'shifts' ? 'page' : null">شیفت‌های کاری</button>
+        }
+        @if (auth.can('Visits.View')) {
+          <button class="logout-button" type="button" (click)="openPanel('visits')" [attr.aria-current]="activePanel() === 'visits' ? 'page' : null">برنامهٔ ویزیت</button>
+        }
+        @if (auth.can('Notifications.View')) {
+          <button class="logout-button" type="button" (click)="openPanel('notifications')" [attr.aria-current]="activePanel() === 'notifications' ? 'page' : null">اعلان‌ها</button>
+        }
+        @if (auth.can('Reports.View')) {
+          <button class="logout-button" type="button" (click)="openPanel('reports')" [attr.aria-current]="activePanel() === 'reports' ? 'page' : null">داشبورد و گزارش‌ها</button>
+        }
+        <button class="logout-button" type="button" (click)="logout()">خروج</button>
+      </div>
+    }
+  </header>
+
+  @if (auth.isManager) {
+    @if (activePanel() === 'security') {
+      @defer (on immediate) {
+        <app-security-panel></app-security-panel>
+      } @loading {
+        <p role="status">در حال بارگیری حساب…</p>
+      }
+    } @else if (activePanel() === 'zones') {
+      @defer (on immediate) {
+        <app-zones-panel></app-zones-panel>
+      } @loading {
+        <p role="status">در حال بارگیری مناطق…</p>
+      }
+    } @else if (activePanel() === 'customers') {
+      @defer (on immediate) {
+        <app-customers-panel [initialPosition]="customerPosition" />
+      } @loading {
+        <p role="status">در حال بارگیری مشتریان…</p>
+      }
+    } @else if (activePanel() === 'roster') {
+      @defer (on immediate) {
+        <app-roster-panel />
+      } @loading {
+        <p role="status">در حال بارگیری ویزیتورها و تیم‌ها…</p>
+      }
+    } @else if (activePanel() === 'shifts') {
+      @defer (on immediate) { <app-shifts-panel /> }
+    } @else if (activePanel() === 'visits') {
+      @defer (on immediate) { <app-visits-panel /> }
+    } @else if (activePanel() === 'notifications') {
+      @defer (on immediate) { <app-notifications-panel /> }
+    } @else if (activePanel() === 'reports') {
+      @defer (on immediate) { <app-reports-panel /> }
+    } @else {
+      @defer (on immediate) {
+        <app-map (createCustomer)="createCustomerAt($event)"></app-map>
+      } @loading {
+        <p role="status">در حال بارگیری نقشه…</p>
+      }
+    }
+  } @else if (!auth.ready()) {
+    <p role="status">در حال بررسی نشست…</p>
+  } @else {
+    <section class="login-card">
+      <h2>ورود به پنل</h2>
+      <form (ngSubmit)="login()">
+        <label for="username">نام کاربری</label>
+        <input id="username" name="username" [(ngModel)]="username" autocomplete="username" required>
+
+        <label for="password">رمز عبور</label>
+        <input id="password" name="password" [(ngModel)]="password" type="password" autocomplete="current-password" required>
+
+        @if (errorMessage) {
+          <p class="error-message" role="alert">{{ errorMessage }}</p>
+        }
+        <button class="submit-button" type="submit" [disabled]="isSubmitting || !username || !password">
+          {{ isSubmitting ? 'در حال ورود…' : 'ورود به پنل' }}
+        </button>
+      </form>
+    </section>
+  }
+</main>

@@ -1,0 +1,44 @@
+<section>
+  <h2>اعلان‌ها</h2>
+  <div class="actions">
+    <span>{{ feed().unreadCount }} خوانده‌نشده</span>
+    <label><input type="checkbox" [(ngModel)]="unread" (ngModelChange)="page = 1; load()"> فقط خوانده‌نشده</label>
+    <button type="button" [disabled]="busy() || !feed().unreadCount" (click)="read()">خواندن همه</button>
+  </div>
+  @if (status()) { <p role="status">{{ status() }}</p> }
+  @if (auth.can('Notifications.Send')) {
+    <details>
+      <summary>ارسال اعلان</summary>
+      <form (ngSubmit)="send()">
+        <label>گیرنده
+          <select name="targetType" [(ngModel)]="targetType">
+            <option value="userId">کاربر</option>
+            <option value="teamId">تیم</option>
+            @if (!auth.isFieldScoped) { <option value="role">نقش</option> }
+          </select>
+        </label>
+        <label>{{ targetType === 'role' ? 'نام نقش' : 'شناسهٔ گیرنده' }} <input name="target" [(ngModel)]="target" required></label>
+        <label>نوع اعلان
+          <select name="type" [(ngModel)]="type">
+            <option [ngValue]="0">عمومی</option><option [ngValue]="1">تخصیص</option><option [ngValue]="2">برنامهٔ جدید</option>
+            <option [ngValue]="3">تغییر منطقه</option><option [ngValue]="4">یادآوری شیفت</option>
+            <option [ngValue]="5">قطع رهگیری</option><option [ngValue]="6">پایان ویزیت</option><option [ngValue]="7">سیستم</option>
+          </select>
+        </label>
+        <label>عنوان <input name="title" [(ngModel)]="title" maxlength="120" required></label>
+        <label>پیام <textarea name="message" [(ngModel)]="message" maxlength="1000" required></textarea></label>
+        <button type="submit" [disabled]="busy() || !target.trim() || !title.trim() || !message.trim()">ارسال</button>
+      </form>
+    </details>
+  }
+  @for (notice of feed().items; track notice.id) {
+    <article [class.unread]="!notice.readAt">
+      <h3>{{ notice.title }}</h3>
+      <time [attr.datetime]="notice.createdAt">{{ notice.createdAt | date:'medium' }}</time>
+      <p>{{ notice.message }}</p>
+      @if (!notice.readAt) { <button type="button" [disabled]="busy()" (click)="read(notice.id)">علامت خوانده‌شده</button> }
+    </article>
+  } @empty { <p>اعلانی برای نمایش وجود ندارد.</p> }
+  <button type="button" [disabled]="page <= 1" (click)="page = page - 1; load()">قبلی</button>
+  <button type="button" [disabled]="page * 20 >= feed().totalCount" (click)="page = page + 1; load()">بعدی</button>
+</section>

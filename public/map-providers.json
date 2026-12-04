@@ -1,0 +1,19 @@
+{
+  "defaultProvider": "osm-de",
+  "defaultLatitude": 35.6892,
+  "defaultLongitude": 51.389,
+  "defaultZoom": 12,
+  "providers": [
+    {
+      "id": "osm-de",
+      "name": "نقشهٔ خیابان‌ها",
+      "type": "raster",
+      "tileUrl": "https://tile.openstreetmap.de/{z}/{x}/{y}.png",
+      "attribution": "© OpenStreetMap contributors",
+      "attributionUrl": "https://www.openstreetmap.org/copyright",
+      "minZoom": 0,
+      "maxZoom": 19
+    },
+    { "id": "none", "name": "بدون نقشهٔ زمینه", "type": "none" }
+  ]
+}

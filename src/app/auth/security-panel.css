@@ -1,0 +1,19 @@
+.security-panel {
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid #dfe9e5;
+  border-radius: 12px;
+  background: white;
+  color: #172b2a;
+}
+
+section, details, form, nav, fieldset { margin-block: 12px; }
+summary { cursor: pointer; font-weight: 700; }
+form, nav, fieldset { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+label { display: inline-flex; gap: 5px; align-items: center; }
+input, select, button { font: inherit; }
+input:not([type='checkbox']), select, button { padding: 6px 10px; border: 1px solid #adc6bd; border-radius: 6px; background: #f7fbfa; }
+button:not(:disabled) { cursor: pointer; color: #155745; }
+.table-wrap { overflow: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 8px; text-align: start; border-bottom: 1px solid #e6eeeb; }
+.error { color: #a12622; }

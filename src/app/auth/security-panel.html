@@ -1,0 +1,107 @@
+<section class="security-panel">
+  <h2>حساب و دسترسی</h2>
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+  @if (message()) { <p role="status">{{ message() }}</p> }
+
+  <details>
+    <summary>تغییر رمز عبور من</summary>
+    <form [formGroup]="passwordForm" (ngSubmit)="changePassword()">
+      <label>رمز فعلی <input type="password" formControlName="currentPassword" autocomplete="current-password"></label>
+      <label>رمز جدید <input type="password" formControlName="newPassword" autocomplete="new-password"></label>
+      <button [disabled]="busy() || passwordForm.invalid">تغییر رمز و خروج</button>
+    </form>
+  </details>
+
+  @if (auth.can('Users.Manage')) {
+    <section>
+      <h3>کاربران</h3>
+      <form (ngSubmit)="loadUsers()">
+        <label>جستجوی نام <input type="search" [formControl]="search"></label>
+        <button [disabled]="busy()">جستجو</button>
+      </form>
+      @if (accounts(); as page) {
+        @if (page.items.length) {
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>نام کاربری</th><th>نام</th><th>نقش</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+              <tbody>
+                @for (user of page.items; track user.id) {
+                  <tr>
+                    <td>{{ user.username }}</td><td>{{ user.fullName }}</td><td>{{ roleNames[user.role] }}</td>
+                    <td>{{ user.isActive ? 'فعال' : 'غیرفعال' }}</td>
+                    <td>
+                      @if (!isAdministrator(user.role)) {
+                        <button type="button" (click)="select(user)">ویرایش حساب</button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <nav aria-label="صفحات کاربران">
+            <button type="button" (click)="loadUsers(page.pageNumber - 1)" [disabled]="busy() || page.pageNumber <= 1">قبلی</button>
+            <span>صفحه {{ page.pageNumber }} از {{ page.totalPages }}</span>
+            <button type="button" (click)="loadUsers(page.pageNumber + 1)" [disabled]="busy() || page.pageNumber >= page.totalPages">بعدی</button>
+          </nav>
+        } @else {
+          <p>کاربری پیدا نشد.</p>
+        }
+      } @else if (busy()) {
+        <p role="status">در حال دریافت کاربران…</p>
+      }
+
+      @if (selectedUser(); as user) {
+        <h4>ویرایش {{ user.username }}</h4>
+        <form [formGroup]="accountForm" (ngSubmit)="saveUser()">
+          <label>نقش
+            <select formControlName="role">
+              @for (role of accountRoles; track role) { <option [value]="role">{{ roleNames[role] }}</option> }
+            </select>
+          </label>
+          <label><input type="checkbox" formControlName="isActive"> حساب فعال</label>
+          <button [disabled]="busy() || accountForm.invalid">ذخیره حساب</button>
+          <button type="button" (click)="selectedUser.set(null)">بستن</button>
+        </form>
+        <form [formGroup]="resetForm" (ngSubmit)="resetPassword()">
+          <label>رمز موقت جدید <input type="password" formControlName="newPassword" autocomplete="new-password"></label>
+          <button [disabled]="busy() || resetForm.invalid">بازنشانی رمز کاربر</button>
+        </form>
+      }
+
+      <details>
+        <summary>افزودن کاربر</summary>
+        <form [formGroup]="createForm" (ngSubmit)="createUser()">
+          <label>نام کاربری <input formControlName="username" autocomplete="off"></label>
+          <label>نام کامل <input formControlName="fullName"></label>
+          <label>تلفن <input formControlName="phoneNumber" type="tel"></label>
+          <label>رمز عبور <input type="password" formControlName="password" autocomplete="new-password"></label>
+          <label>نقش
+            <select formControlName="role">
+              @for (role of staffRoles; track role) { <option [value]="role">{{ roleNames[role] }}</option> }
+            </select>
+          </label>
+          <button [disabled]="busy() || createForm.invalid">ایجاد حساب</button>
+        </form>
+      </details>
+    </section>
+  }
+
+  @if (auth.can('Permissions.Manage') && roles().length) {
+    <details>
+      <summary>دسترسی نقش‌ها</summary>
+      @for (role of roles(); track role.role) {
+        <fieldset>
+          <legend>{{ roleNames[role.role] }}</legend>
+          @for (permission of permissions(); track permission) {
+            <label>
+              <input type="checkbox" [checked]="role.permissions.includes(permission)" (click)="$event.preventDefault(); changePermission(role, permission)"
+                [disabled]="busy() || isAdministrator(role.role) || (permission === 'Tracking.Submit' && role.role !== 'Visitor')">
+              {{ permissionNames[permission] }}
+            </label>
+          }
+        </fieldset>
+      }
+    </details>
+  }
+</section>

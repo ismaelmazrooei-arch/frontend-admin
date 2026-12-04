@@ -1,0 +1,87 @@
+<section>
+  <h2>داشبورد عملکرد</h2>
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+  @if (dashboard(); as data) {
+    <dl class="kpis">
+      <div><dt>ویزیتورها</dt><dd>{{ data.visitors }}</dd></div>
+      <div><dt>آنلاین</dt><dd>{{ data.online }}</dd></div>
+      <div><dt>آفلاین</dt><dd>{{ data.offline }}</dd></div>
+      <div><dt>در شیفت</dt><dd>{{ data.activeShifts }}</dd></div>
+      <div><dt>مشتریان فعال</dt><dd>{{ data.customers }}</dd></div>
+      <div><dt>مناطق فعال</dt><dd>{{ data.zones }}</dd></div>
+      <div><dt>برنامهٔ امروز</dt><dd>{{ data.today.planned }}</dd></div>
+      <div><dt>انجام‌شده</dt><dd>{{ data.today.completed }}</dd></div>
+      <div><dt>ناموفق</dt><dd>{{ data.today.failed }}</dd></div>
+      <div><dt>تحقق برنامه</dt><dd>{{ data.today.completionPercent | number:'1.0-1' }}٪</dd></div>
+      <div><dt>میانگین زمان (دقیقه)</dt><dd>{{ data.today.averageMinutes == null ? '—' : (data.today.averageMinutes | number:'1.0-1') }}</dd></div>
+    </dl>
+    <div class="columns">
+      <section>
+        <h3>تحقق برنامه در هفت روز</h3>
+        @for (day of data.daily; track day.key) {
+          <div class="bar"><span>{{ day.key }}</span><meter [value]="day.completed" min="0" [max]="day.planned || 1"
+            [attr.aria-label]="'انجام‌شده ' + day.key"></meter><span>{{ day.completed }} / {{ day.planned }}</span></div>
+        }
+      </section>
+      <section>
+        <h3>عملکرد</h3>
+        <label>دسته‌بندی <select [(ngModel)]="dimension">
+          @for (option of dimensions; track option.key) { <option [ngValue]="option.key">{{ option.label }}</option> }
+        </select></label>
+        @for (row of data[dimension]; track $index) {
+          <div class="bar"><span>{{ row.key || 'بدون تخصیص' }}</span><meter [value]="row.completed" min="0" [max]="row.planned || 1"
+            [attr.aria-label]="'انجام‌شده ' + row.key"></meter><span>{{ row.completed }} / {{ row.planned }}</span></div>
+        } @empty { <p>عملکرد ثبت‌شده‌ای در این بازه وجود ندارد.</p> }
+      </section>
+      <section>
+        <h3>توزیع مشتریان</h3>
+        <ul>@for (zone of data.coverage; track $index) { <li>{{ zone.name || 'بدون منطقه' }} · {{ zone.customers }}</li> }</ul>
+      </section>
+      @if (auth.can('Notifications.View')) {
+        <section>
+          <h3>اعلان‌های اخیر</h3>
+          <ul>@for (item of data.recent; track item.id) { <li>{{ item.title }} · {{ item.createdAt | date:'short' }}</li> }
+              @empty { <li>اعلان تازه‌ای وجود ندارد.</li> }</ul>
+        </section>
+      }
+    </div>
+  }
+  @if (auth.can('Tracking.View')) {
+    <button type="button" (click)="showMap = !showMap" [attr.aria-expanded]="showMap">نقشهٔ ویزیتورها</button>
+    @if (showMap) { @defer (on immediate) { <app-map /> } }
+  }
+  <h3>گزارش ویزیت</h3>
+  <form (ngSubmit)="page = 1; load()">
+    <label>از <input type="date" name="from" [(ngModel)]="filters.from"></label>
+    <label>تا <input type="date" name="to" [(ngModel)]="filters.to"></label>
+    <label>شناسهٔ تیم <input name="team" [(ngModel)]="filters.teamId"></label>
+    <label>شناسهٔ ویزیتور <input name="visitor" [(ngModel)]="filters.visitorId"></label>
+    <label>شناسهٔ سرپرست <input name="supervisor" [(ngModel)]="filters.supervisorId"></label>
+    <label>شناسهٔ منطقه <input name="zone" [(ngModel)]="filters.zoneId"></label>
+    <label>شناسهٔ مشتری <input name="customer" [(ngModel)]="filters.customerId"></label>
+    <label>وضعیت <select name="status" [(ngModel)]="filters.status">
+      <option value="">همه</option>
+      @for (status of ['Pending', 'InProgress', 'Completed', 'Failed', 'Cancelled', 'Skipped']; track status) {
+        <option [value]="status">{{ statuses[status] }}</option>
+      }
+    </select></label>
+    <button type="submit" [disabled]="busy()">اعمال فیلتر</button>
+    <button type="button" [disabled]="busy()" (click)="download()">دریافت CSV</button>
+  </form>
+  @if (report(); as result) {
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>تاریخ</th><th>ویزیتور</th><th>مشتری</th><th>وضعیت</th><th>ورود</th><th>خروج</th><th>نتیجه</th></tr></thead>
+        <tbody>
+          @for (row of result.items; track row.id) {
+            <tr><td>{{ row.date }}</td><td>{{ row.visitorName }}</td><td>{{ row.customerName }}</td>
+              <td>{{ statuses[row.status] }}</td><td>{{ row.startedAt | date:'shortTime' }}</td>
+              <td>{{ row.endedAt | date:'shortTime' }}</td><td>{{ row.notes }}</td></tr>
+          } @empty { <tr><td colspan="7">ویزیتی یافت نشد.</td></tr> }
+        </tbody>
+      </table>
+    </div>
+    <button type="button" [disabled]="busy() || page <= 1" (click)="page = page - 1; load()">قبلی</button>
+    <button type="button" [disabled]="busy() || page * 25 >= result.totalCount" (click)="page = page + 1; load()">بعدی</button>
+  }
+</section>

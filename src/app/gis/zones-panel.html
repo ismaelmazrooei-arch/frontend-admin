@@ -1,0 +1,131 @@
+<section class="zones-panel" aria-labelledby="zone-title">
+  <div class="zone-heading">
+    <h2 id="zone-title">مدیریت مناطق</h2>
+    <div class="actions">
+      @if (auth.can('Zones.Create')) {
+        <button type="button" class="primary" [disabled]="busy()" (click)="add()">افزودن منطقه</button>
+        <label class="file-action">ورود GeoJSON
+          <input #file type="file" accept=".geojson,.json,application/geo+json,application/json"
+            [disabled]="busy()" (change)="importFile(file)">
+        </label>
+      }
+      <button type="button" [disabled]="busy()" (click)="exportFile()">خروجی GeoJSON</button>
+    </div>
+  </div>
+
+  @if (error()) { <p role="alert" class="error">{{ error() }}</p> }
+  @if (message()) { <p role="status">{{ message() }}</p> }
+  <form class="filters" [formGroup]="filters" (ngSubmit)="load()">
+    <label>نام یا کد منطقه<input type="search" formControlName="search" maxlength="100"></label>
+    <label>وضعیت
+      <select formControlName="active">
+        <option value="">همه</option><option value="true">فعال</option><option value="false">غیرفعال</option>
+      </select>
+    </label>
+    <label>مرتب‌سازی
+      <select formControlName="sort">
+        <option value="code">کد، صعودی</option><option value="-code">کد، نزولی</option>
+        <option value="name">نام، صعودی</option><option value="-name">نام، نزولی</option>
+      </select>
+    </label>
+    <button [disabled]="busy()">اعمال فیلتر</button>
+  </form>
+
+  <div class="zone-layout">
+    <section aria-label="فهرست مناطق" class="zone-list">
+      @if (page(); as result) {
+        @if (result.items.length) {
+          <table>
+            <thead><tr><th>نام</th><th>کد</th><th>وضعیت</th><th>مشتری</th></tr></thead>
+            <tbody>
+              @for (zone of result.items; track zone.id) {
+                <tr [class.selected]="detail()?.zone?.id === zone.id">
+                  <td><button class="zone-link" type="button" [disabled]="busy()" (click)="open(zone.id)">{{ zone.name }}</button></td>
+                  <td dir="ltr">{{ zone.code }}</td>
+                  <td>{{ zone.isActive ? 'فعال' : 'غیرفعال' }}</td>
+                  <td>{{ zone.customerCount }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          @if (result.totalPages > 1) {
+            <nav class="actions" aria-label="صفحات مناطق">
+              <button type="button" [disabled]="busy() || result.pageNumber <= 1" (click)="load(result.pageNumber - 1)">قبلی</button>
+              <span>{{ result.pageNumber }} از {{ result.totalPages }}</span>
+              <button type="button" [disabled]="busy() || result.pageNumber >= result.totalPages" (click)="load(result.pageNumber + 1)">بعدی</button>
+            </nav>
+          }
+        } @else {
+          <p>منطقه‌ای با این فیلتر پیدا نشد.</p>
+        }
+      } @else if (busy()) {
+        <p role="status">در حال دریافت مناطق…</p>
+      }
+    </section>
+
+    <section class="zone-detail" aria-label="جزئیات منطقه">
+      @if (editing()) {
+        <h3>{{ detail() ? 'ویرایش منطقه' : 'منطقهٔ جدید' }}</h3>
+        <form class="zone-form" [formGroup]="form" (ngSubmit)="save()">
+          <label>نام<input formControlName="name" maxlength="100"></label>
+          <label>کد<input formControlName="code" dir="ltr" maxlength="48"></label>
+          <label>رنگ<input type="color" formControlName="color"></label>
+          <label class="checkbox"><input type="checkbox" formControlName="isActive"> منطقهٔ فعال</label>
+          <div class="actions">
+            <button class="primary" [disabled]="busy() || form.invalid || !boundary()">ذخیرهٔ منطقه</button>
+            <button type="button" [disabled]="busy()" (click)="cancel()">انصراف</button>
+          </div>
+        </form>
+      } @else if (detail(); as selected) {
+        <h3>{{ selected.zone.name }}</h3>
+        <dl>
+          <div><dt>مساحت</dt><dd>{{ selected.zone.areaSquareMeters === null ? '—' :
+            (selected.zone.areaSquareMeters / 1000000 | number:'1.2-4') + ' کیلومتر مربع' }}</dd></div>
+          <div><dt>مشتریان</dt><dd>{{ selected.zone.customerCount }}</dd></div>
+        </dl>
+        <div class="actions">
+          @if (auth.can('Zones.Update')) {
+            <button type="button" [disabled]="busy()" (click)="editing.set(true)">ویرایش</button>
+          }
+          @if (selected.boundary) {
+            <button type="button" [disabled]="busy()" (click)="exportFile(selected.zone.id)">خروجی این منطقه</button>
+          }
+          @if (!customers() && auth.can('Customers.View')) {
+            <button type="button" [disabled]="busy()" (click)="loadCustomers()">نمایش مشتریان</button>
+          }
+          @if (auth.can('Zones.Delete')) {
+            <button type="button" [disabled]="busy()" (click)="confirmDelete.set(true)">حذف</button>
+          }
+        </div>
+        @if (confirmDelete()) {
+          <div class="confirm" role="group" aria-label="تأیید حذف">
+            <p>منطقهٔ {{ selected.zone.name }} حذف شود؟</p>
+            <button type="button" [disabled]="busy()" (click)="remove()">تأیید حذف</button>
+            <button type="button" (click)="confirmDelete.set(false)">انصراف</button>
+          </div>
+        }
+      }
+
+      <app-zone-map [editable]="editing()" [boundary]="boundary()" [color]="form.controls.color.value"
+        [customers]="customers()?.items ?? []" (boundaryChange)="boundary.set($event)" />
+
+      @if (customers(); as result) {
+        <h4>مشتریان منطقه</h4>
+        @if (result.items.length) {
+          <ul class="customer-list">
+            @for (customer of result.items; track customer.id) { <li>{{ customer.name }}</li> }
+          </ul>
+          @if (result.totalPages > 1) {
+            <nav class="actions" aria-label="صفحات مشتریان منطقه">
+              <button type="button" [disabled]="busy() || result.pageNumber <= 1" (click)="loadCustomers(result.pageNumber - 1)">قبلی</button>
+              <span>{{ result.pageNumber }} از {{ result.totalPages }}</span>
+              <button type="button" [disabled]="busy() || result.pageNumber >= result.totalPages" (click)="loadCustomers(result.pageNumber + 1)">بعدی</button>
+            </nav>
+          }
+        } @else {
+          <p>مشتری وابسته‌ای ثبت نشده است.</p>
+        }
+      }
+    </section>
+  </div>
+</section>

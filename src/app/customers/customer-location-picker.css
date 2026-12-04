@@ -1,0 +1,4 @@
+.location-map { height: min(45vh, 430px); min-height: 270px; margin-block: .65rem; border-radius: 10px; background: #e8efeb; }
+button { font: inherit; padding: .3rem .6rem; }
+p { margin-block: .35rem; }
+[role='alert'] { color: #a12622; }

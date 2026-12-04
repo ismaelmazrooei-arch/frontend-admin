@@ -1,0 +1,163 @@
+<section class="roster" aria-labelledby="roster-title">
+  <div class="heading">
+    <h2 id="roster-title">مدیریت ویزیتورها و تیم‌ها</h2>
+    @if (canManage() && (section() === 'teams' || auth.can('Users.Manage'))) {
+      <button class="primary" type="button" [disabled]="busy()" (click)="add()">
+        {{ section() === 'teams' ? 'افزودن تیم' : section() === 'visitors' ? 'ثبت ویزیتور' : 'ثبت سرپرست' }}
+      </button>
+    }
+  </div>
+  <nav class="actions" aria-label="بخش‌های مدیریت تیم">
+    @if (auth.can('Visitors.View')) {
+      <button type="button" [disabled]="busy()" [attr.aria-current]="section() === 'visitors' ? 'page' : null"
+        (click)="navigate('visitors')">ویزیتورها</button>
+    }
+    @if (auth.can('Teams.View')) {
+      <button type="button" [disabled]="busy()" [attr.aria-current]="section() === 'teams' ? 'page' : null"
+        (click)="navigate('teams')">تیم‌ها</button>
+      <button type="button" [disabled]="busy()" [attr.aria-current]="section() === 'supervisors' ? 'page' : null"
+        (click)="navigate('supervisors')">سرپرستان</button>
+    }
+  </nav>
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+  @if (message()) { <p role="status">{{ message() }}</p> }
+
+  <form class="filters" [formGroup]="filters" (ngSubmit)="load()">
+    <label>جستجو<input type="search" formControlName="search" maxlength="100"></label>
+    <label>وضعیت<select formControlName="active">
+      <option value="">همه</option><option value="true">فعال</option><option value="false">غیرفعال</option>
+    </select></label>
+    @if (section() !== 'teams' && options().teams.length) {
+      <label>تیم<select formControlName="teamId">
+        <option value="">همهٔ تیم‌ها</option>
+        @for (team of options().teams; track team.id) { <option [value]="team.id">{{ team.name }}</option> }
+      </select></label>
+    }
+    <button [disabled]="busy()">اعمال فیلتر</button>
+  </form>
+
+  <div class="roster-layout">
+    <section class="roster-list" aria-label="فهرست">
+      @if (page(); as result) {
+        @if (result.items.length) {
+          <table>
+            <thead><tr><th>نام</th><th>{{ section() === 'teams' ? 'سرپرست' : 'تیم / نام کاربری' }}</th><th>وضعیت</th></tr></thead>
+            <tbody>
+              @for (row of result.items; track row.id) {
+                <tr [class.selected]="(selectedTeam()?.id ?? selectedMember()?.id) === row.id">
+                  @if (isTeam(row)) {
+                    <td><button class="row-link" type="button" [disabled]="busy()" (click)="open(row.id)">{{ row.name }}</button></td>
+                    <td>{{ row.supervisorName ?? '—' }}</td>
+                  } @else {
+                    <td><button class="row-link" type="button" [disabled]="busy()" (click)="open(row.id)">{{ row.fullName || row.username }}</button></td>
+                    <td>{{ row.teamName ?? row.username }}</td>
+                  }
+                  <td>{{ row.isActive ? 'فعال' : 'غیرفعال' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          @if (result.totalPages > 1) {
+            <nav class="actions" aria-label="صفحات فهرست">
+              <button type="button" (click)="load(result.pageNumber - 1)" [disabled]="busy() || result.pageNumber <= 1">قبلی</button>
+              <span>{{ result.pageNumber }} از {{ result.totalPages }}</span>
+              <button type="button" (click)="load(result.pageNumber + 1)" [disabled]="busy() || result.pageNumber >= result.totalPages">بعدی</button>
+            </nav>
+          }
+        } @else {
+          <p>رکوردی با این فیلترها پیدا نشد.</p>
+        }
+      } @else if (busy()) {
+        <p role="status">در حال دریافت فهرست…</p>
+      }
+    </section>
+
+    @if (registering() || editing() || selectedTeam() || selectedMember()) {
+      <section class="roster-detail" aria-label="جزئیات">
+        @if (registering()) {
+          <h3>{{ section() === 'visitors' ? 'ثبت حساب ویزیتور' : 'ثبت حساب سرپرست' }}</h3>
+          <form class="editor" [formGroup]="registration" (ngSubmit)="register()">
+            <label>نام کاربری<input formControlName="username" autocomplete="off"></label>
+            <label>نام کامل<input formControlName="fullName"></label>
+            <label>تلفن<input formControlName="phoneNumber" type="tel"></label>
+            <label>رمز عبور<input formControlName="password" type="password" autocomplete="new-password"></label>
+            <div class="actions">
+              <button class="primary" [disabled]="busy() || registration.invalid">ایجاد حساب</button>
+              <button type="button" [disabled]="busy()" (click)="resetSelection()">انصراف</button>
+            </div>
+          </form>
+        } @else if (editing() && section() === 'teams') {
+          <h3>{{ selectedTeam() ? 'ویرایش تیم' : 'تیم جدید' }}</h3>
+          <form class="editor" [formGroup]="teamForm" (ngSubmit)="saveTeam()">
+            <label>نام تیم<input formControlName="name" maxlength="100"></label>
+            <label>کد تیم<input formControlName="code" maxlength="48" dir="ltr"></label>
+            <label>سرپرست<select formControlName="supervisorId">
+              <option value="">بدون سرپرست</option>
+              @if (selectedTeam(); as current) {
+                @if (current.supervisorId && current.supervisorName && !hasActiveSupervisor(current.supervisorId)) {
+                  <option [value]="current.supervisorId">{{ current.supervisorName }} (غیرفعال)</option>
+                }
+              }
+              @for (supervisor of options().supervisors; track supervisor.id) {
+                <option [value]="supervisor.id">{{ supervisor.name }}</option>
+              }
+            </select></label>
+            <label class="checkbox"><input type="checkbox" formControlName="isActive"> تیم فعال</label>
+            <div class="actions">
+              <button class="primary" [disabled]="busy() || teamForm.invalid">ذخیرهٔ تیم</button>
+              <button type="button" [disabled]="busy()" (click)="resetSelection()">انصراف</button>
+            </div>
+          </form>
+        } @else if (editing() && selectedMember()) {
+          <h3>ویرایش حساب</h3>
+          <form class="editor" [formGroup]="memberForm" (ngSubmit)="saveMember()">
+            <label>نام کامل<input formControlName="fullName" maxlength="150"></label>
+            <label>تلفن<input formControlName="phoneNumber" maxlength="20" type="tel"></label>
+            @if (section() === 'visitors') {
+              <label>تیم<select formControlName="teamId">
+                <option value="">بدون تیم</option>
+                @for (team of options().teams; track team.id) { <option [value]="team.id">{{ team.name }}</option> }
+              </select></label>
+            }
+            <label class="checkbox"><input type="checkbox" formControlName="isActive"> حساب فعال</label>
+            <div class="actions">
+              <button class="primary" [disabled]="busy() || memberForm.invalid">ذخیرهٔ حساب</button>
+              <button type="button" [disabled]="busy()" (click)="resetSelection()">انصراف</button>
+            </div>
+          </form>
+        } @else {
+          @if (selectedTeam(); as team) {
+            <h3>{{ team.name }}</h3>
+            <dl>
+              <div><dt>کد</dt><dd>{{ team.code }}</dd></div>
+              <div><dt>سرپرست</dt><dd>{{ team.supervisorName ?? '—' }}</dd></div>
+              <div><dt>ویزیتورها</dt><dd>{{ team.visitorCount }}</dd></div>
+              <div><dt>مناطق</dt><dd>{{ zonesLabel(team.zoneIds) }}</dd></div>
+            </dl>
+          } @else if (selectedMember(); as member) {
+            <h3>{{ member.fullName || member.username }}</h3>
+            <dl>
+              <div><dt>نام کاربری</dt><dd>{{ member.username }}</dd></div>
+              @if (section() === 'visitors') { <div><dt>تیم</dt><dd>{{ member.teamName ?? '—' }}</dd></div> }
+              @if (member.phoneNumber) { <div><dt>تلفن</dt><dd dir="ltr">{{ member.phoneNumber }}</dd></div> }
+              <div><dt>مناطق</dt><dd>{{ zonesLabel(member.zoneIds) }}</dd></div>
+            </dl>
+          }
+          @if (canManage()) {
+            <button type="button" [disabled]="busy()" (click)="editing.set(true)">ویرایش مشخصات</button>
+          }
+          @if (canAssignZones() && zoneOptions().length) {
+            <form class="zone-editor" (submit)="$event.preventDefault(); saveZones()">
+              <label>مناطق مجاز
+                <select multiple size="4" [formControl]="zoneIds">
+                  @for (zone of zoneOptions(); track zone.id) { <option [value]="zone.id">{{ zone.name }}</option> }
+                </select>
+              </label>
+              <button [disabled]="busy()">ذخیرهٔ مناطق</button>
+            </form>
+          }
+        }
+      </section>
+    }
+  </div>
+</section>

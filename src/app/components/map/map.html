@@ -1,1 +1,71 @@
-<p>map works!</p>
+@if (map) { <app-map-basemap [map]="map" /> }
+<div class="layers">
+  @if (authService.can('Zones.View')) {
+    <label>
+      <input type="checkbox" [checked]="showZones()" [disabled]="loadingZones()" (change)="toggleZones()">
+      نمایش مناطق فعال
+    </label>
+  }
+  @if (authService.can('Customers.View')) {
+    <label>
+      <input type="checkbox" [checked]="showCustomers()" (change)="toggleCustomers()">
+      نمایش مشتریان فعال
+    </label>
+  }
+</div>
+<div class="layers filters">
+  <label>جستجوی ویزیتور
+    <input [ngModel]="search()" (ngModelChange)="search.set($event); renderVisitors()">
+  </label>
+  <label>تیم
+    <select [ngModel]="team()" (ngModelChange)="team.set($event); renderVisitors()">
+      <option value="">همه</option>
+      @for (name of teams(); track name) { <option [value]="name">{{ name }}</option> }
+    </select>
+  </label>
+  <label>سرپرست
+    <select [ngModel]="supervisor()" (ngModelChange)="supervisor.set($event); renderVisitors()">
+      <option value="">همه</option>
+      @for (name of supervisors(); track name) { <option [value]="name">{{ name }}</option> }
+    </select>
+  </label>
+  <label>وضعیت
+    <select [ngModel]="status()" (ngModelChange)="status.set($event); renderVisitors()">
+      <option value="">همه</option><option value="online">آنلاین</option><option value="offline">آفلاین</option>
+    </select>
+  </label>
+  <button type="button" [disabled]="!filtered().length" (click)="fitVisitors()">نمایش همهٔ نتایج روی نقشه</button>
+</div>
+<div class="layers">
+  <span>سبز: آنلاین · آبی: در حرکت · خاکستری: آفلاین</span>
+  @if (updatedAt()) { <span>آخرین به‌روزرسانی {{ updatedAt() }}</span> }
+  <span>{{ filtered().length }} ویزیتور</span>
+</div>
+@if (zoneError()) { <p role="alert">{{ zoneError() }}</p> }
+@if (customerError()) { <p role="alert">{{ customerError() }}</p> }
+@if (customerTruncated()) { <p role="status">برای نمایش مشتریان بیشتر، نقشه را بزرگ‌نمایی کنید.</p> }
+@if (trackingError()) { <p role="alert">{{ trackingError() }}</p> }
+<div class="map-frame">
+  <div id="map" aria-label="نقشهٔ رهگیری"></div>
+  @if (clickedLocation(); as position) {
+    <div class="location-action" dir="rtl">
+      <p><strong>موقعیت انتخاب‌شده</strong></p>
+      <p dir="ltr">{{ position.latitude.toFixed(5) }}, {{ position.longitude.toFixed(5) }}</p>
+      <button type="button" (click)="saveCustomer()">ثبت مشتری در این نقطه</button>
+    </div>
+  }
+</div>
+@if (filtered().length) {
+  <details>
+    <summary>ویزیتورهای روی نقشه</summary>
+    <ul>
+      @for (person of filtered(); track person.visitorId) {
+        <li>
+          <button type="button" [attr.aria-pressed]="follow() === person.visitorId" (click)="followVisitor(person.visitorId)">
+            {{ person.visitorName || person.visitorId }} · {{ follow() === person.visitorId ? 'توقف دنبال‌کردن' : 'دنبال‌کردن' }}
+          </button>
+        </li>
+      }
+    </ul>
+  </details>
+}

@@ -1,0 +1,7 @@
+<div #canvas class="route-map" aria-label="نقشهٔ مسیر"></div>
+@if (map(); as layer) { <app-map-basemap [map]="layer" /> }
+@if (replay() && points().length > 1) {
+  <label>مرور مسیر
+    <input type="range" min="0" [max]="points().length - 1" [value]="index()" (input)="seek(+$any($event.target).value)">
+  </label>
+}

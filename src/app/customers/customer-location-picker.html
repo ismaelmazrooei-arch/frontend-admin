@@ -1,0 +1,11 @@
+@if (map(); as leafletMap) {
+  <app-map-basemap [map]="leafletMap" />
+}
+@if (editable()) {
+  <p>نقطهٔ مشتری را روی نقشه انتخاب کنید یا مختصات را وارد کنید.</p>
+  <button type="button" (click)="locate()" [disabled]="locating()">
+    {{ locating() ? 'در حال دریافت موقعیت…' : 'موقعیت فعلی دستگاه' }}
+  </button>
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+}
+<div #canvas dir="ltr" class="location-map" aria-label="نقشهٔ موقعیت مشتری"></div>

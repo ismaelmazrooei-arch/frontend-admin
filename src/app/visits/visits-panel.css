@@ -1,0 +1,9 @@
+:host { display: block; }
+section { background: white; padding: 1.25rem; border-radius: .75rem; }
+form { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; padding: .8rem 0; }
+form label { display: grid; gap: .3rem; }
+form ol { flex: 1 0 100%; }
+details, article { border-top: 1px solid #dfe6ee; padding: 1rem 0; }
+li { margin-block: .5rem; }
+li button { margin-inline: .35rem; }
+[role='alert'] { color: #96282b; }

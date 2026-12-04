@@ -1,0 +1,51 @@
+<section class="shift-panel">
+  <h2>شیفت‌های کاری</h2>
+  @if (auth.can('Shifts.Self')) {
+    <div class="actions">
+      @if (active()) {
+        <button type="button" [disabled]="busy()" (click)="sendGps()">ارسال موقعیت فعلی</button>
+        <button type="button" [disabled]="busy()" (click)="shift(false)">پایان شیفت</button>
+      } @else {
+        <button type="button" [disabled]="busy()" (click)="shift(true)">شروع شیفت</button>
+      }
+    </div>
+  }
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+  @if (message()) { <p role="status">{{ message() }}</p> }
+  @if (page(); as result) {
+    @if (result.items.length) {
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ویزیتور</th><th>شروع</th><th>پایان</th><th>مدت (دقیقه)</th><th></th></tr></thead>
+          <tbody>
+            @for (record of result.items; track record.id) {
+              <tr><td>{{ record.visitorName }}</td><td>{{ record.startedAt | date:'short' }}</td>
+                <td>{{ record.endedAt ? (record.endedAt | date:'short') : 'فعال' }}</td>
+                <td>{{ duration(record) | number:'1.0-0' }}</td>
+                <td>@if (auth.can('Tracking.ViewHistory')) {
+                  <button type="button" [disabled]="busy()" (click)="history(record.id)">تاریخچه موقعیت</button>
+                }</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (result.totalPages > 1) {
+        <nav class="actions" aria-label="صفحات شیفت‌ها">
+          <button type="button" [disabled]="busy() || result.pageNumber <= 1" (click)="load(result.pageNumber - 1)">قبلی</button>
+          <button type="button" [disabled]="busy() || result.pageNumber >= result.totalPages" (click)="load(result.pageNumber + 1)">بعدی</button>
+        </nav>
+      }
+    } @else { <p>شیفتی ثبت نشده است.</p> }
+  } @else if (busy()) { <p role="status">در حال دریافت شیفت‌ها…</p> }
+  @if (samples(); as trail) {
+    <h3>تاریخچه موقعیت شیفت</h3>
+    @if (trail.length) {
+      @defer (on immediate) { <app-route-map [points]="trail" [replay]="true" /> }
+      <ol>
+        @for (sample of trail; track sample.recordedAt) {
+          <li>{{ sample.recordedAt | date:'short' }} · <span dir="ltr">{{ sample.latitude }}, {{ sample.longitude }}</span></li>
+        }
+      </ol>
+    } @else { <p>موقعیتی برای این شیفت ثبت نشده است.</p> }
+  }
+</section>

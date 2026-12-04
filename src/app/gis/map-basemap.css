@@ -1,0 +1,3 @@
+.basemap-options { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-block: .5rem; }
+select { margin-inline-start: .25rem; padding: .3rem; font: inherit; }
+[role='status'] { color: #85430c; font-size: .9rem; }

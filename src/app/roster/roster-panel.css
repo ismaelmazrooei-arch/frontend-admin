@@ -1,0 +1,24 @@
+.roster { padding: clamp(12px, 2.5vw, 26px); border: 1px solid #dfe9e5; border-radius: 12px; background: white; color: #172b2a; }
+.heading, .actions, .filters, dl { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; }
+.heading { align-items: center; justify-content: space-between; }
+h2, h3 { margin: 0; }
+.filters, nav, .editor, .zone-editor { margin-block: 1rem; }
+.roster-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.roster-layout:has(.roster-detail) { grid-template-columns: minmax(220px, 1fr) minmax(0, 1.15fr); }
+.roster-list { overflow: auto; }
+.editor { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: .6rem; align-items: end; }
+.editor .actions { grid-column: 1 / -1; }
+.zone-editor { display: grid; gap: .4rem; max-width: 22rem; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .55rem; text-align: start; border-bottom: 1px solid #e6eeeb; }
+.selected, [aria-current='page'] { background: #eaf5ef; font-weight: 700; }
+label:not(.checkbox), dt { display: grid; gap: .2rem; }
+input, select, button { min-width: 0; font: inherit; }
+input:not([type='checkbox']), select, button { padding: .35rem .55rem; border: 1px solid #adc6bd; border-radius: 6px; background: #f7fbfa; }
+button:not(:disabled) { cursor: pointer; color: #155745; }
+.row-link { padding: 0; border: 0; background: none; text-align: start; text-decoration: underline; }
+.primary:not(:disabled) { color: white; background: #176b58; border-color: #176b58; }
+dd { margin: 0; font-weight: 600; }
+dl { gap: 1.5rem; }
+.error { color: #a12622; }
+@media (max-width: 780px) { .roster-layout:has(.roster-detail) { grid-template-columns: 1fr; } }

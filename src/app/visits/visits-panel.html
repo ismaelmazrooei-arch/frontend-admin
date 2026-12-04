@@ -1,0 +1,82 @@
+<section>
+  <h2>برنامهٔ ویزیت</h2>
+  <form (ngSubmit)="page = 1; load()">
+    <label>از <input type="date" name="from" [(ngModel)]="from" required></label>
+    <label>تا <input type="date" name="to" [(ngModel)]="to" required></label>
+    <button type="submit" [disabled]="busy() || !from || !to">نمایش</button>
+    <button type="button" (click)="week()" [disabled]="busy() || !from">نمایش هفته</button>
+  </form>
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+  @if (auth.can('Visits.Manage')) {
+    <details [open]="editId !== null">
+      <summary>{{ editId ? 'ویرایش و انتقال برنامه' : 'ایجاد برنامهٔ روزانه' }}</summary>
+      <form (ngSubmit)="save()">
+        <label>تاریخ <input type="date" name="date" [(ngModel)]="date" required></label>
+        <label>جستجوی ویزیتور <input name="visitorSearch" [(ngModel)]="visitorSearch" (change)="loadOptions()"></label>
+        <label>ویزیتور
+          <select name="visitor" [(ngModel)]="visitor" [disabled]="editId !== null" required>
+            <option value="">انتخاب کنید</option>
+            @for (person of visitors(); track person.id) {
+              <option [value]="person.id">{{ person.fullName || person.username }}</option>
+            }
+          </select>
+        </label>
+        <label>جستجوی مشتری <input name="customerSearch" [(ngModel)]="customerSearch" (change)="loadOptions()"></label>
+        <label>مشتری
+          <select name="customer" [(ngModel)]="customer">
+            <option value="">انتخاب کنید</option>
+            @for (row of customers(); track row.id) { <option [value]="row.id">{{ row.name }}</option> }
+          </select>
+        </label>
+        <button type="button" (click)="addCustomer()" [disabled]="!customer">افزودن توقف</button>
+        <ol>
+          @for (row of ordered; track row.id; let i = $index) {
+            <li draggable="true" (dragstart)="drag(i, $event)" (dragover)="$event.preventDefault()" (drop)="drop(i, $event)">
+              {{ row.name }}
+              <button type="button" (click)="move(i, i - 1)" [disabled]="i === 0" aria-label="انتقال به بالا">↑</button>
+              <button type="button" (click)="move(i, i + 1)" [disabled]="i === ordered.length - 1" aria-label="انتقال به پایین">↓</button>
+              <button type="button" (click)="ordered.splice(i, 1)">حذف توقف</button>
+            </li>
+          }
+        </ol>
+        <button type="submit" [disabled]="busy() || !visitor || !date || !ordered.length">ذخیرهٔ برنامه</button>
+        @if (editId) { <button type="button" (click)="reset()">انصراف</button> }
+      </form>
+    </details>
+  }
+  @for (plan of plans(); track plan.id) {
+    <article>
+      <h3>{{ plan.visitorName }} · {{ plan.date }}</h3>
+      <p>فاصلهٔ مستقیم تقریبی {{ plan.approximateDistanceMetres / 1000 | number:'1.0-2' }} کیلومتر</p>
+      <button type="button" (click)="showRoute(plan)" [attr.aria-expanded]="expandedRoute === plan.id">نقشهٔ مسیر</button>
+      @if (expandedRoute === plan.id) {
+        @defer (on immediate) { <app-route-map [points]="plannedPoints" [actual]="actualPoints" /> }
+        <p>آبی: ترتیب برنامه · بنفش: ترتیب ورودهای ثبت‌شده</p>
+      }
+      @if (auth.can('Visits.Manage')) {
+        <button type="button" (click)="edit(plan)">ویرایش برنامه</button>
+      }
+      <ol>
+        @for (stop of plan.stops; track stop.id) {
+          <li>
+            <strong>{{ stop.customerName }}</strong> · {{ labels[stop.status] }}
+            @if (stop.startedAt) { <span> · {{ stop.startedAt | date:'shortTime' }}</span> }
+            @if (stop.endedAt) { <span> تا {{ stop.endedAt | date:'shortTime' }}</span> }
+            @if (auth.can('Visits.Perform') && stop.status === 'Pending') {
+              <button type="button" [disabled]="busy()" (click)="progress(stop, 'check-in')">ثبت ورود</button>
+            } @else if (auth.can('Visits.Perform') && stop.status === 'InProgress') {
+              <label>نتیجه یا علت عدم موفقیت <input [(ngModel)]="notes" maxlength="1000"></label>
+              <label><input type="checkbox" [(ngModel)]="failed"> ناموفق</label>
+              <button type="button" [disabled]="busy() || (failed && !notes.trim())" (click)="progress(stop, 'check-out')">ثبت خروج</button>
+            } @else if (auth.can('Visits.Manage') && stop.status === 'Pending') {
+              <button type="button" [disabled]="busy()" (click)="dispose(stop, 'Cancelled')">لغو ویزیت</button>
+              <button type="button" [disabled]="busy()" (click)="dispose(stop, 'Skipped')">رد کردن</button>
+            }
+          </li>
+        }
+      </ol>
+    </article>
+  } @empty { @if (!busy()) { <p>برنامه‌ای در این بازه ثبت نشده است.</p> } }
+  <button type="button" [disabled]="busy() || page <= 1" (click)="page = page - 1; load()">قبلی</button>
+  <button type="button" [disabled]="busy() || page * 10 >= total" (click)="page = page + 1; load()">بعدی</button>
+</section>

@@ -1,0 +1,151 @@
+<section class="customers-panel" aria-labelledby="customers-title">
+  <header class="heading">
+    <h2 id="customers-title">مدیریت مشتریان</h2>
+    <div class="actions">
+      @if (auth.can('Customers.Create')) {
+        <button type="button" class="primary" [disabled]="busy()" (click)="add()">افزودن مشتری</button>
+        <label class="file-action">ورود CSV
+          <input #file type="file" accept=".csv,text/csv" (change)="importFile(file)" [disabled]="busy()">
+        </label>
+      }
+      <button type="button" [disabled]="busy()" (click)="exportFile()">خروجی CSV</button>
+    </div>
+  </header>
+
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+  @if (message()) { <p role="status">{{ message() }}</p> }
+
+  <form class="filters" [formGroup]="filters" (ngSubmit)="load()">
+    <label>جستجوی نام، کد یا تلفن<input formControlName="search" type="search" maxlength="100"></label>
+    <label>وضعیت<select formControlName="active">
+      <option value="">همه</option><option value="true">فعال</option><option value="false">غیرفعال</option>
+    </select></label>
+    <label>دسته<select formControlName="categoryId">
+      <option value="">همه</option>
+      @for (category of categories(); track category.id) { <option [value]="category.id">{{ category.name }}</option> }
+    </select></label>
+    <label>منطقه<select formControlName="zone">
+      <option value="">همه</option><option value="unassigned">بدون منطقه</option>
+      @for (zone of zones(); track zone.id) { <option [value]="zone.id">{{ zone.name }}</option> }
+    </select></label>
+    <label>مرتب‌سازی<select formControlName="sort">
+      <option value="code">کد، صعودی</option><option value="-code">کد، نزولی</option>
+      <option value="name">نام، صعودی</option><option value="-name">نام، نزولی</option>
+      <option value="-created">جدیدترین</option><option value="created">قدیمی‌ترین</option>
+    </select></label>
+    <button [disabled]="busy()">اعمال فیلتر</button>
+  </form>
+
+  @if (auth.can('Customers.Update')) {
+    <details>
+      <summary>دسته‌بندی‌ها</summary>
+      <form class="filters" (ngSubmit)="saveCategory()">
+        <label>دسته
+          <select #category [value]="categoryId()" (change)="editCategory(category.value)">
+            <option value="" [selected]="!categoryId()">دستهٔ جدید</option>
+            @for (item of categories(); track item.id) {
+              <option [value]="item.id" [selected]="item.id === categoryId()">{{ item.name }}</option>
+            }
+          </select>
+        </label>
+        <label>نام دسته<input [formControl]="categoryName" maxlength="100"></label>
+        <button [disabled]="busy() || categoryName.invalid">ذخیرهٔ دسته</button>
+      </form>
+    </details>
+  }
+
+  <div class="customer-layout">
+    <section class="customer-list" aria-label="فهرست مشتریان">
+      @if (page(); as result) {
+        @if (result.items.length) {
+          <table>
+            <thead><tr><th>مشتری</th><th>کد</th><th>منطقه</th><th>وضعیت</th></tr></thead>
+            <tbody>
+              @for (customer of result.items; track customer.id) {
+                <tr [class.selected]="selected()?.customer?.id === customer.id">
+                  <td><button class="customer-link" type="button" [disabled]="busy()" (click)="open(customer.id)">{{ customer.name }}</button></td>
+                  <td dir="ltr">{{ customer.customerCode }}</td>
+                  <td>{{ customer.zoneName ?? 'بدون منطقه' }}</td>
+                  <td>{{ customer.isActive ? 'فعال' : 'غیرفعال' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          @if (result.totalPages > 1) {
+            <nav class="actions" aria-label="صفحات مشتریان">
+              <button type="button" [disabled]="busy() || result.pageNumber <= 1" (click)="load(result.pageNumber - 1)">قبلی</button>
+              <span>{{ result.pageNumber }} از {{ result.totalPages }}</span>
+              <button type="button" [disabled]="busy() || result.pageNumber >= result.totalPages" (click)="load(result.pageNumber + 1)">بعدی</button>
+            </nav>
+          }
+        } @else {
+          <p>مشتری‌ای با این فیلترها پیدا نشد.</p>
+        }
+      } @else if (busy()) {
+        <p role="status">در حال دریافت مشتریان…</p>
+      }
+    </section>
+
+    @if (editing() || selected()) {
+      <section class="customer-detail" aria-label="جزئیات مشتری">
+        @if (editing()) {
+          <h3>{{ selected() ? 'ویرایش مشتری' : 'مشتری جدید' }}</h3>
+          <form class="customer-form" [formGroup]="form" (ngSubmit)="save()">
+            <label>کد مشتری<input formControlName="customerCode" dir="ltr" maxlength="48"></label>
+            <label>نام<input formControlName="firstName" maxlength="80"></label>
+            <label>نام خانوادگی<input formControlName="lastName" maxlength="80"></label>
+            <label>نام کسب‌وکار<input formControlName="businessName" maxlength="200"></label>
+            <label>موبایل<input formControlName="mobile" type="tel" dir="ltr" maxlength="20"></label>
+            <label>تلفن<input formControlName="phone" type="tel" dir="ltr" maxlength="20"></label>
+            <label>کد پستی<input formControlName="postalCode" dir="ltr" maxlength="20"></label>
+            <label>دسته‌بندی<select formControlName="categoryId">
+              <option value="">بدون دسته</option>
+              @for (category of categories(); track category.id) { <option [value]="category.id">{{ category.name }}</option> }
+            </select></label>
+            <label class="wide">نشانی<input formControlName="address" maxlength="500"></label>
+            <label class="wide">توضیحات<textarea formControlName="description" rows="2" maxlength="1000"></textarea></label>
+            <label>عرض جغرافیایی<input formControlName="latitude" type="number" step="any" min="-90" max="90" dir="ltr"></label>
+            <label>طول جغرافیایی<input formControlName="longitude" type="number" step="any" min="-180" max="180" dir="ltr"></label>
+            <label class="checkbox"><input type="checkbox" formControlName="isActive"> مشتری فعال</label>
+            <div class="actions wide">
+              <button class="primary" [disabled]="busy() || form.invalid || !position()">ذخیرهٔ مشتری</button>
+              <button type="button" [disabled]="busy()" (click)="cancel()">انصراف</button>
+            </div>
+          </form>
+        } @else if (selected(); as detail) {
+          <h3>{{ detail.customer.name }}</h3>
+          <dl>
+            <div><dt>کد</dt><dd>{{ detail.customer.customerCode }}</dd></div>
+            <div><dt>دسته</dt><dd>{{ detail.customer.categoryName ?? 'بدون دسته' }}</dd></div>
+            <div><dt>منطقه</dt><dd>{{ detail.customer.zoneName ?? 'بدون منطقه' }}</dd></div>
+            <div><dt>ویزیتور</dt><dd>{{ detail.assignedVisitor?.name ?? 'بدون تخصیص' }}</dd></div>
+            @if (detail.mobile) { <div><dt>موبایل</dt><dd dir="ltr">{{ detail.mobile }}</dd></div> }
+            @if (detail.phone) { <div><dt>تلفن</dt><dd dir="ltr">{{ detail.phone }}</dd></div> }
+            @if (detail.address) { <div><dt>نشانی</dt><dd>{{ detail.address }}</dd></div> }
+            @if (detail.postalCode) { <div><dt>کد پستی</dt><dd>{{ detail.postalCode }}</dd></div> }
+            @if (detail.description) { <div><dt>توضیحات</dt><dd>{{ detail.description }}</dd></div> }
+          </dl>
+          @if (auth.can('Customers.Assign')) {
+            <app-customer-visitor [customerId]="detail.customer.id" (saved)="open(detail.customer.id)" />
+          }
+          <div class="actions">
+            @if (auth.can('Customers.Update')) {
+              <button type="button" [disabled]="busy()" (click)="editing.set(true)">ویرایش مشتری</button>
+            }
+            @if (auth.can('Customers.Delete')) {
+              <button type="button" [disabled]="busy()" (click)="confirmDelete.set(true)">حذف مشتری</button>
+            }
+          </div>
+          @if (confirmDelete()) {
+            <div class="confirm" role="group" aria-label="تأیید حذف مشتری">
+              <p>مشتری {{ detail.customer.name }} حذف شود؟</p>
+              <button type="button" [disabled]="busy()" (click)="remove()">تأیید حذف</button>
+              <button type="button" (click)="confirmDelete.set(false)">انصراف</button>
+            </div>
+          }
+        }
+        <app-customer-location-picker [position]="position()" [editable]="editing()" (positionChange)="setPosition($event)" />
+      </section>
+    }
+  </div>
+</section>

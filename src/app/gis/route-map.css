@@ -1,0 +1,4 @@
+:host { display: block; position: relative; margin-block: .6rem; }
+.route-map { min-height: 18rem; border-radius: .5rem; }
+label { display: flex; align-items: center; gap: .6rem; margin-block: .5rem; }
+input { flex: 1; }
