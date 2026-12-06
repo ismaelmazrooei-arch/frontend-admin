@@ -1,1 +1,10 @@
 /* You can add global styles to this file, and also import other style files */
+.visitor-cluster {
+  display: grid;
+  place-items: center;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #185b84;
+  color: white;
+  font-weight: 700;
+}

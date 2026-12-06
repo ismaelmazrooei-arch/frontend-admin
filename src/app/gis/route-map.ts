@@ -15,6 +15,7 @@ export class RouteMap implements AfterViewInit {
   readonly points = input.required<readonly RoutePoint[]>();
   readonly actual = input<readonly RoutePoint[]>([]);
   readonly replay = input(false);
+  readonly connectPoints = input(true);
   protected readonly index = signal(0);
   protected readonly map = signal<L.Map | null>(null);
   private readonly root = viewChild.required<ElementRef<HTMLElement>>('canvas');
@@ -28,8 +29,8 @@ export class RouteMap implements AfterViewInit {
       const actual = this.actual();
       if (!map) return;
       this.layers.clearLayers();
-      const planned = this.draw(points, '#215d88', Boolean(actual.length));
-      const completed = this.draw(actual, '#973b8d', false);
+      const planned = this.draw(points, '#215d88', Boolean(actual.length), this.connectPoints());
+      const completed = this.draw(actual, '#973b8d', false, true);
       if (planned.length || completed.length) {
         map.fitBounds(L.latLngBounds([...planned, ...completed]), { padding: [30, 30], maxZoom: 16 });
       }
@@ -55,9 +56,9 @@ export class RouteMap implements AfterViewInit {
     this.map()?.panTo(position);
   }
 
-  private draw(points: readonly RoutePoint[], color: string, dashed: boolean): L.LatLngTuple[] {
+  private draw(points: readonly RoutePoint[], color: string, dashed: boolean, connect: boolean): L.LatLngTuple[] {
     const positions = points.map(({latitude, longitude}): L.LatLngTuple => [latitude, longitude]);
-    if (positions.length > 1) {
+    if (positions.length > 1 && connect) {
       L.polyline(positions, { color, dashArray: dashed ? '7 6' : undefined }).addTo(this.layers);
     }
     positions.forEach((position, index) => {

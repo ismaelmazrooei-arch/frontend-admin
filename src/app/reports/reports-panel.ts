@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { MapComponent } from '../components/map/map';
 import type { Page } from '../gis/zones-api';
+import { RouteMap, RoutePoint } from '../gis/route-map';
 
 interface Group {
   key: string;
@@ -42,10 +43,18 @@ interface VisitRow {
   endedAt: string | null;
   notes: string | null;
 }
+interface CustomerRow {
+  id: string;
+  name: string;
+  completedVisits: number;
+  lastVisitAt: string | null;
+  latitude: number | null;
+  longitude: number | null;
+}
 
 @Component({
   selector: 'app-reports-panel',
-  imports: [DatePipe, DecimalPipe, FormsModule, MapComponent],
+  imports: [DatePipe, DecimalPipe, FormsModule, MapComponent, RouteMap],
   templateUrl: './reports-panel.html',
   styleUrl: './reports-panel.css',
 })
@@ -53,6 +62,7 @@ export class ReportsPanel implements OnInit {
   protected readonly auth = inject(AuthService);
   protected readonly dashboard = signal<Dashboard | null>(null);
   protected readonly report = signal<Page<VisitRow> | null>(null);
+  protected readonly customerReport = signal<Page<CustomerRow> | null>(null);
   protected readonly error = signal('');
   protected readonly busy = signal(false);
   protected readonly today = new Date().toLocaleDateString('sv-SE');
@@ -60,6 +70,10 @@ export class ReportsPanel implements OnInit {
     from: this.today, to: this.today, teamId: '', visitorId: '', supervisorId: '', zoneId: '', customerId: '', status: '',
   };
   protected page = 1;
+  protected customerPage = 1;
+  protected visited = '';
+  protected showCoverage = false;
+  protected points: RoutePoint[] = [];
   protected showMap = false;
   protected readonly statuses: Record<string, string> = {
     Pending: 'در انتظار', InProgress: 'در حال انجام', Completed: 'انجام‌شده',
@@ -85,15 +99,27 @@ export class ReportsPanel implements OnInit {
     ))));
   }
 
-  protected async download(): Promise<void> {
+  protected async download(format: 'csv' | 'xlsx'): Promise<void> {
     await this.run(async () => {
-      const file = await firstValueFrom(this.auth.download('/reports/visits/export?' + this.query()));
+      const file = await firstValueFrom(this.auth.download(`/reports/visits/export?${this.query()}&format=${format}`));
       const url = URL.createObjectURL(file);
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'visits.csv';
+      link.download = 'visits.' + format;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  }
+
+  protected async loadCustomers(): Promise<void> {
+    await this.run(async () => {
+      const data = await firstValueFrom(this.auth.request<Page<CustomerRow>>(
+        'GET', `/reports/customers?${this.query()}&page=${this.customerPage}` +
+        (this.visited ? '&visited=' + this.visited : ''),
+      ));
+      this.customerReport.set(data);
+      this.points = data.items.flatMap(row => row.latitude == null || row.longitude == null
+        ? [] : [{ latitude: row.latitude, longitude: row.longitude, label: row.name }]);
     });
   }
 

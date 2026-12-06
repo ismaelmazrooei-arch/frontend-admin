@@ -4,6 +4,9 @@
     <div class="actions">
       @if (active()) {
         <button type="button" [disabled]="busy()" (click)="sendGps()">ارسال موقعیت فعلی</button>
+        <button type="button" [attr.aria-pressed]="gpsOn()" (click)="toggleGps()">
+          {{ gpsOn() ? 'توقف ارسال خودکار' : 'شروع ارسال خودکار در این پنل' }}
+        </button>
         <button type="button" [disabled]="busy()" (click)="shift(false)">پایان شیفت</button>
       } @else {
         <button type="button" [disabled]="busy()" (click)="shift(true)">شروع شیفت</button>
@@ -12,6 +15,42 @@
   }
   @if (error()) { <p role="alert">{{ error() }}</p> }
   @if (message()) { <p role="status">{{ message() }}</p> }
+  <details [open]="scheduleId !== null">
+    <summary>زمان‌بندی هفتهٔ پیش رو</summary>
+    @if (auth.can('Shifts.Manage')) {
+      <form class="actions" (ngSubmit)="saveSchedule()">
+        <label>جستجوی ویزیتور <input name="visitorSearch" [(ngModel)]="visitorSearch" (change)="loadStaff()"></label>
+        <label>ویزیتور
+          <select name="visitor" [(ngModel)]="visitor" [disabled]="scheduleId !== null" required>
+            <option value="">انتخاب کنید</option>
+            @for (person of staff(); track person.id) {
+              <option [value]="person.id">{{ person.fullName || person.username }}</option>
+            }
+          </select>
+        </label>
+        <label>شروع <input type="datetime-local" name="from" [(ngModel)]="from" required></label>
+        <label>پایان <input type="datetime-local" name="to" [(ngModel)]="to" required></label>
+        <button type="submit" [disabled]="busy() || !visitor || !from || !to">ذخیرهٔ زمان‌بندی</button>
+        @if (scheduleId) { <button type="button" (click)="resetSchedule()">انصراف</button> }
+      </form>
+    }
+    @if (schedulePage(); as list) {
+      <ul>
+        @for (row of list.items; track row.id) {
+          <li>{{ row.visitorName }} · {{ row.startsAt | date:'short' }} تا {{ row.endsAt | date:'short' }}
+            @if (auth.can('Shifts.Manage') && future(row.startsAt)) {
+              <button type="button" (click)="editSchedule(row)">ویرایش</button>
+              <button type="button" [disabled]="busy()" (click)="cancelSchedule(row)">لغو</button>
+            }
+          </li>
+        } @empty { <li>زمان‌بندی فعالی ثبت نشده است.</li> }
+      </ul>
+      @if (list.totalPages > 1) {
+        <button type="button" [disabled]="list.pageNumber <= 1" (click)="loadSchedules(list.pageNumber - 1)">قبلی</button>
+        <button type="button" [disabled]="list.pageNumber >= list.totalPages" (click)="loadSchedules(list.pageNumber + 1)">بعدی</button>
+      }
+    }
+  </details>
   @if (page(); as result) {
     @if (result.items.length) {
       <div class="table-wrap">

@@ -41,7 +41,7 @@ export class NotificationsPanel implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     void this.load();
-    this.connection = new HubConnectionBuilder().withUrl('/hubs/tracking', {
+    this.connection = new HubConnectionBuilder().withUrl('/hubs/notifications', {
       accessTokenFactory: () => firstValueFrom(this.auth.accessToken()),
     }).withAutomaticReconnect().build();
     this.connection.on('NotificationsChanged', () => this.load());

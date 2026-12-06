@@ -17,8 +17,6 @@ interface Stop {
   longitude: number;
   startedAt: string | null;
   endedAt: string | null;
-  checkInLatitude: number | null;
-  checkInLongitude: number | null;
 }
 
 interface Plan {
@@ -134,16 +132,19 @@ export class VisitsPanel implements OnInit {
     this.ordered = plan.stops.map(stop => ({ id: stop.customerId, name: stop.customerName }));
   }
 
-  protected showRoute(plan: Plan): void {
+  protected async showRoute(plan: Plan): Promise<void> {
     if (this.expandedRoute === plan.id) {
       this.expandedRoute = null;
       return;
     }
-    this.plannedPoints = plan.stops.map(stop => ({ ...stop, label: stop.customerName }));
-    this.actualPoints = plan.stops.filter(stop => stop.startedAt && stop.checkInLatitude != null && stop.checkInLongitude != null)
-      .sort((a, b) => Date.parse(a.startedAt!) - Date.parse(b.startedAt!))
-      .map(stop => ({ latitude: stop.checkInLatitude!, longitude: stop.checkInLongitude!, label: stop.customerName }));
-    this.expandedRoute = plan.id;
+    await this.run(async () => {
+      const route = await firstValueFrom(this.auth.request<{ planned: RoutePoint[]; actual: RoutePoint[] }>(
+        'GET', '/routes/' + plan.id,
+      ));
+      this.plannedPoints = route.planned;
+      this.actualPoints = route.actual;
+      this.expandedRoute = plan.id;
+    });
   }
 
   protected reset(): void {

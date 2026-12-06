@@ -1,11 +1,14 @@
 #map { height: 600px; width: 100%; border-radius: 10px; box-shadow: 0 4px 6px #0000001a; }
 .map-frame { position: relative; }
+.map-frame:fullscreen { display: grid; grid-template-rows: auto minmax(0, 1fr); background: white; }
+.map-frame:fullscreen #map { height: 100%; }
+.map-tools { padding-inline: .5rem; }
 .layers { display: flex; flex-wrap: wrap; gap: .75rem; margin-block: .5rem; }
 .filters { align-items: end; }
 .filters label { display: grid; gap: .3rem; }
 details { margin-block: .75rem; }
 details ul { display: flex; flex-wrap: wrap; gap: .5rem; list-style: none; padding: 0; }
-.location-action { position: absolute; top: 10px; left: 10px; padding: 12px; background: white; border-radius: 8px; box-shadow: 0 2px 4px #0003; z-index: 1000; }
+.location-action { position: absolute; top: 55px; left: 10px; padding: 12px; background: white; border-radius: 8px; box-shadow: 0 2px 4px #0003; z-index: 1000; }
 .location-action p { margin: 0 0 .4rem; }
 button { padding: .4rem .65rem; border: 0; border-radius: 5px; background: #176b58; color: white; font: inherit; cursor: pointer; }
 [role='alert'] { margin-block: .5rem; color: #a12622; }

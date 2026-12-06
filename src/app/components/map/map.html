@@ -34,6 +34,12 @@
       <option value="">همه</option><option value="online">آنلاین</option><option value="offline">آفلاین</option>
     </select>
   </label>
+  <label>منطقه
+    <select [ngModel]="zone()" (ngModelChange)="zone.set($event); renderVisitors()">
+      <option value="">همه</option>
+      @for (name of zoneNames(); track name) { <option [value]="name">{{ name }}</option> }
+    </select>
+  </label>
   <button type="button" [disabled]="!filtered().length" (click)="fitVisitors()">نمایش همهٔ نتایج روی نقشه</button>
 </div>
 <div class="layers">
@@ -45,7 +51,13 @@
 @if (customerError()) { <p role="alert">{{ customerError() }}</p> }
 @if (customerTruncated()) { <p role="status">برای نمایش مشتریان بیشتر، نقشه را بزرگ‌نمایی کنید.</p> }
 @if (trackingError()) { <p role="alert">{{ trackingError() }}</p> }
-<div class="map-frame">
+<div class="map-frame" #frame>
+  <div class="layers map-tools">
+    <button type="button" (click)="fullscreen()">تمام‌صفحه</button>
+    <button type="button" (click)="centerOnDevice()">موقعیت من</button>
+    <button type="button" [attr.aria-pressed]="measuring()" (click)="toggleMeasure()">اندازه‌گیری فاصله</button>
+    @if (measuring()) { <span role="status">{{ measured() || 'نقطه‌های مسیر را روی نقشه انتخاب کنید.' }}</span> }
+  </div>
   <div id="map" aria-label="نقشهٔ رهگیری"></div>
   @if (clickedLocation(); as position) {
     <div class="location-action" dir="rtl">

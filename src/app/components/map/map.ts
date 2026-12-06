@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, OnDestroy, computed, inject, output, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, OnDestroy, computed, inject, output, signal, viewChild, ElementRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import * as L from 'leaflet';
@@ -29,14 +29,23 @@ export class MapComponent implements OnInit, OnDestroy {
   protected readonly search = signal('');
   protected readonly team = signal('');
   protected readonly supervisor = signal('');
+  protected readonly zone = signal('');
   protected readonly status = signal('');
   protected readonly follow = signal<string | null>(null);
   protected readonly updatedAt = signal<string | null>(null);
   protected readonly teams = computed(() => this.options('teamName'));
   protected readonly supervisors = computed(() => this.options('supervisorName'));
+  protected readonly zoneNames = computed(() => this.options('zoneName'));
+  protected readonly measuring = signal(false);
+  protected readonly measured = signal('');
+  private readonly frame = viewChild.required<ElementRef<HTMLElement>>('frame');
+  private readonly measurePath = L.polyline([], { color: '#b04e1f', dashArray: '5 5' });
+  private measurePoints: L.LatLng[] = [];
+  private readonly clusters = L.layerGroup();
   protected readonly filtered = computed(() => this.locations().filter(item =>
     (!this.team() || item.teamName === this.team()) &&
     (!this.supervisor() || item.supervisorName === this.supervisor()) &&
+    (!this.zone() || item.zoneName === this.zone()) &&
     (!this.status() || item.isOnline === (this.status() === 'online')) &&
     ((item.visitorName || item.visitorId).toLocaleLowerCase().includes(this.search().trim().toLocaleLowerCase()))));
   private destroyed = false;
@@ -72,8 +81,22 @@ export class MapComponent implements OnInit, OnDestroy {
   private initMap(): void {
     this.map = L.map('map').setView(defaultCenter, defaultZoom);
     this.customerLayer.addTo(this.map);
-    this.map.on('moveend', () => this.refreshCustomers());
+    this.clusters.addTo(this.map);
+    this.map.on('moveend', () => {
+      this.refreshCustomers();
+      this.renderClusters();
+    });
+    this.map.on('locationfound', (event: L.LocationEvent) => this.map.setView(event.latlng, 15));
+    this.map.on('locationerror', () => this.trackingError.set('دریافت موقعیت دستگاه ناموفق بود.'));
     this.map.on('click', (e: L.LeafletMouseEvent) => {
+      if (this.measuring()) {
+        this.measurePoints.push(e.latlng);
+        this.measurePath.setLatLngs(this.measurePoints);
+        const total = this.measurePoints.slice(1).reduce((sum, point, index) =>
+          sum + this.map.distance(this.measurePoints[index], point), 0);
+        this.measured.set(`${Math.round(total).toLocaleString('fa-IR')} متر`);
+        return;
+      }
       if (!this.authService.can('Customers.View') || !this.authService.can('Customers.Create')) return;
       this.clickedLocation.set({ latitude: e.latlng.lat, longitude: e.latlng.wrap().lng });
       
@@ -209,6 +232,57 @@ export class MapComponent implements OnInit, OnDestroy {
       if (marker) this.map.panTo(marker.getLatLng());
       else this.follow.set(null);
     }
+    this.renderClusters();
+  }
+
+  protected toggleMeasure(): void {
+    this.measuring.update(active => !active);
+    this.measurePoints = [];
+    this.measured.set('');
+    this.measurePath.setLatLngs([]);
+    if (this.measuring()) this.measurePath.addTo(this.map);
+    else this.measurePath.remove();
+  }
+
+  protected centerOnDevice(): void {
+    this.follow.set(null);
+    this.map.locate({ enableHighAccuracy: true, timeout: 10000 });
+  }
+
+  protected async fullscreen(): Promise<void> {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await this.frame().nativeElement.requestFullscreen();
+      this.map.invalidateSize();
+    } catch { this.trackingError.set('نمایش تمام‌صفحه در دسترس نیست.'); }
+  }
+
+  private renderClusters(): void {
+    this.clusters.clearLayers();
+    const groups = new Map<string, L.CircleMarker[]>();
+    for (const [id, marker] of this.markers) {
+      if (!this.map.hasLayer(marker)) marker.addTo(this.map);
+      if (this.markers.size < 30 || this.map.getZoom() >= 16 || id === this.follow()) continue;
+      const position = marker.getLatLng();
+      if (!this.map.getBounds().contains(position)) continue;
+      const screen = this.map.latLngToContainerPoint(position);
+      const cell = `${Math.floor(screen.x / 48)}:${Math.floor(screen.y / 48)}`;
+      const group = groups.get(cell) ?? [];
+      group.push(marker);
+      groups.set(cell, group);
+    }
+    for (const group of groups.values()) {
+      if (group.length < 2) continue;
+      const bounds = L.latLngBounds(group.map(marker => marker.getLatLng()));
+      group.forEach(marker => marker.remove());
+      const label = document.createElement('span');
+      label.textContent = String(group.length);
+      L.marker(bounds.getCenter(), { icon: L.divIcon({ html: label, className: 'visitor-cluster', iconSize: [32, 32] }) })
+        .on('click', (event: L.LeafletMouseEvent) => {
+          L.DomEvent.stopPropagation(event);
+          this.map.fitBounds(bounds, { maxZoom: 16, padding: [40, 40] });
+        }).addTo(this.clusters);
+    }
   }
 
   protected fitVisitors(): void {
@@ -223,7 +297,7 @@ export class MapComponent implements OnInit, OnDestroy {
     if (this.follow()) this.markers.get(visitorId)?.openPopup();
   }
 
-  private options(key: 'teamName' | 'supervisorName'): string[] {
+  private options(key: 'teamName' | 'supervisorName' | 'zoneName'): string[] {
     return [...new Set(this.locations().map(location => location[key]).filter((name): name is string => Boolean(name)))].sort();
   }
 
@@ -241,6 +315,7 @@ export class MapComponent implements OnInit, OnDestroy {
       location.visitorName ?? location.visitorId,
       location.teamName,
       location.supervisorName,
+      location.zoneName,
       location.isOnline ? 'آنلاین' : 'آفلاین',
       new Date(location.recordedAt).toLocaleString('fa-IR'),
       location.receivedAt ? 'آخرین اتصال: ' + new Date(location.receivedAt).toLocaleString('fa-IR') : null,
@@ -285,4 +360,5 @@ interface TrackedLocation {
   visitorName?: string;
   teamName?: string;
   supervisorName?: string;
+  zoneName?: string;
 }

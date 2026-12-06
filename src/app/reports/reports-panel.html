@@ -66,7 +66,8 @@
       }
     </select></label>
     <button type="submit" [disabled]="busy()">اعمال فیلتر</button>
-    <button type="button" [disabled]="busy()" (click)="download()">دریافت CSV</button>
+    <button type="button" [disabled]="busy()" (click)="download('csv')">دریافت CSV</button>
+    <button type="button" [disabled]="busy()" (click)="download('xlsx')">دریافت Excel</button>
   </form>
   @if (report(); as result) {
     <div class="table-wrap">
@@ -83,5 +84,31 @@
     </div>
     <button type="button" [disabled]="busy() || page <= 1" (click)="page = page - 1; load()">قبلی</button>
     <button type="button" [disabled]="busy() || page * 25 >= result.totalCount" (click)="page = page + 1; load()">بعدی</button>
+  }
+  <h3>پوشش مشتریان</h3>
+  <form (ngSubmit)="customerPage = 1; loadCustomers()">
+    <label>وضعیت مراجعه <select name="visited" [(ngModel)]="visited">
+      <option value="">همه</option><option value="true">ویزیت‌شده</option><option value="false">ویزیت‌نشده</option>
+    </select></label>
+    <button type="submit" [disabled]="busy()">نمایش مشتریان در بازهٔ انتخاب‌شده</button>
+  </form>
+  @if (customerReport(); as data) {
+    <button type="button" [disabled]="!points.length" (click)="showCoverage = !showCoverage"
+      [attr.aria-expanded]="showCoverage">نقشهٔ مشتریان این صفحه</button>
+    @if (showCoverage && points.length) {
+      @defer (on immediate) { <app-route-map [points]="points" [connectPoints]="false" /> }
+    }
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>مشتری</th><th>تعداد ویزیت‌های موفق</th><th>آخرین ویزیت در این بازه</th></tr></thead>
+        <tbody>
+          @for (row of data.items; track row.id) {
+            <tr><td>{{ row.name }}</td><td>{{ row.completedVisits }}</td><td>{{ row.lastVisitAt | date:'short' }}</td></tr>
+          } @empty { <tr><td colspan="3">مشتری منطبق با فیلترها یافت نشد.</td></tr> }
+        </tbody>
+      </table>
+    </div>
+    <button type="button" [disabled]="busy() || customerPage <= 1" (click)="customerPage = customerPage - 1; loadCustomers()">قبلی</button>
+    <button type="button" [disabled]="busy() || customerPage * 25 >= data.totalCount" (click)="customerPage = customerPage + 1; loadCustomers()">بعدی</button>
   }
 </section>
